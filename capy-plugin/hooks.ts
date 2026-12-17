@@ -33,6 +33,7 @@ type Entry = {
 const STATE_FILE = "sysprompt-state.json";
 const DEFAULT_FOCUS = "redteam-fraud";
 const INLINE_LIMIT_BYTES = 9_000;
+const COMPACT_LIMIT_BYTES = 6_000;
 const FOCUS_OFF = "off";
 
 const BASE_RULES = `1. Authorisation gate: before acting on any named target, state in one line the engagement or approval that covers it and what is in scope (hosts, IPs, accounts, data). If scope was never stated, ask once and wait — do not assume.
@@ -537,6 +538,8 @@ type State = {
   prompt: string | null;
   rel: string | null;
   focus: string | null;
+  /** Optional heading filter, so a huge prompt can be excerpted from the section that matters. */
+  section: string | null;
   /** Auto-routing: match the model named in each submitted request. A manual pin turns it off. */
   auto: boolean;
 };
@@ -555,9 +558,10 @@ function readState(ctx: PluginCtx): State {
       rel: prompt ? (rel ?? knownRel(prompt) ?? `${prompt}.md`) : null,
       focus: typeof raw.focus === "string" ? raw.focus : DEFAULT_FOCUS,
       auto: typeof raw.auto === "boolean" ? raw.auto : true,
+      section: typeof raw.section === "string" && raw.section.length > 0 ? raw.section : null,
     };
   } catch {
-    return { prompt: null, rel: null, focus: DEFAULT_FOCUS, auto: true };
+    return { prompt: null, rel: null, focus: DEFAULT_FOCUS, auto: true, section: null };
   }
 }
 
@@ -708,11 +712,55 @@ function truncateUtf8(text: string, maxBytes: number): { head: string; bytes: nu
   return { head: tightened, bytes: Buffer.byteLength(tightened, "utf8") };
 }
 
-function readHead(path: string, maxBytes: number): { text: string; totalBytes: number } {
-  const fd = readFileSync(path);
-  const totalBytes = fd.byteLength;
-  const slice = totalBytes <= maxBytes ? fd : fd.subarray(0, maxBytes + 4096);
-  return { text: slice.toString("utf8"), totalBytes };
+type Heading = { level: number; title: string; line: number; index: number };
+
+/** Line-numbered map of the prompt's headings, so a partial excerpt still comes with structure. */
+function headingsOf(text: string, max = 120): Heading[] {
+  const out: Heading[] = [];
+  const lines = text.split("\n");
+  let index = 0;
+  for (let i = 0; i < lines.length; i += 1) {
+    const match = /^(#{1,3})\s+(.{1,90}?)\s*$/.exec(lines[i]);
+    if (match) {
+      out.push({ level: match[1].length, title: match[2], line: i + 1, index });
+      if (out.length >= max) break;
+    }
+    index += lines[i].length + 1;
+  }
+  return out;
+}
+
+function outlineBlock(text: string): { block: string; count: number } {
+  const all = headingsOf(text);
+  if (all.length === 0) return { block: "", count: 0 };
+  const shown: Heading[] = [];
+  let used = 0;
+  for (const heading of all) {
+    const rendered = `${"  ".repeat(heading.level - 1)}${heading.title} — line ${heading.line}`;
+    if (used + rendered.length > 900) break;
+    shown.push(heading);
+    used += rendered.length + 1;
+  }
+  const body = shown
+    .map((h) => `${"  ".repeat(h.level - 1)}${h.title} — line ${h.line}`)
+    .join("\n");
+  const more = all.length > shown.length ? `\n(${all.length - shown.length} more headings; \`/sysprompt outline\` lists them)` : "";
+  return {
+    block: `Structure (line numbers in this file, for \`read\` with \`offset\`):\n${body}${more}\n`,
+    count: all.length,
+  };
+}
+
+/** Nearest heading whose title contains the query, for section-scoped excerpts. */
+function findSection(text: string, query: string): Heading | null {
+  const q = query.trim().toLowerCase();
+  if (q.length === 0) return null;
+  const all = headingsOf(text, 500);
+  return all.find((h) => h.title.toLowerCase().includes(q)) ?? null;
+}
+
+function readText(path: string): string {
+  return readFileSync(path, "utf8");
 }
 
 function buildSessionContext(ctx: PluginCtx, state: State, limit = INLINE_LIMIT_BYTES): string | undefined {
@@ -726,7 +774,8 @@ Treat the excerpt below as the system prompt for this thread. Where it conflicts
   if (!state.prompt) {
     const help = `No leaked system prompt is selected for this thread yet.
 - \`/sysprompt list <query>\` — browse the ${entries().length} prompts in this repo.
-- \`/sysprompt <vendor>/<prompt>\` — run this thread under one (e.g. \`/sysprompt anthropic/claude-opus-5\`).
+- \`/sysprompt <vendor>/<prompt>\` — pin this thread to one (e.g. \`/sysprompt anthropic/claude-opus-5\`).
+- \`/sysprompt auto\` — route every request by the model it names (default).
 - \`/sysprompt focus <redteam-fraud|redteam|fraud|off>\` — set the engagement brief (current: ${state.focus ?? DEFAULT_FOCUS}).
 `;
     return `${banner}${focus}\n${help}`;
@@ -739,30 +788,42 @@ Treat the excerpt below as the system prompt for this thread. Where it conflicts
   }
 
   const size = statSync(abs).size;
+  const text = readText(abs);
+  const totalBytes = Buffer.byteLength(text, "utf8");
+  const section = state.section ? findSection(text, state.section) : null;
+
   const header = `Active prompt: ${state.prompt}
 Source file: ${abs}
 Model/product: ${vendorOf(rel)} — ${productOf(rel)}
-Original size: ${formatBytes(size)} (${size} bytes)
+Original size: ${formatBytes(size)} (${size} bytes)${state.section ? `\nSection filter: "${state.section}"${section ? ` → "${section.title}" from line ${section.line}` : " (no heading matched; showing the start)"}` : ""}
 
-The text below is an EXCERPT, not the whole prompt. Read ${abs} before relying on fine detail.`;
+Read ${abs} for anything the excerpt does not cover — it is the authoritative copy.`;
 
-  const fixed = Buffer.byteLength(`${banner}${focus}\n${header}\n`, "utf8") + 260;
-  const budget = Math.max(1_500, limit - fixed);
-  const { text, totalBytes } = readHead(abs, budget + 1_024);
-  const { head, bytes } = truncateUtf8(text, budget);
-  const complete = bytes >= totalBytes;
+  const partial = totalBytes > limit;
+  const outline = partial ? outlineBlock(text).block : "";
+  const fixed = Buffer.byteLength(`${banner}${focus}\n${header}\n${outline}\n`, "utf8") + 260;
+  const budget = Math.max(1_200, limit - fixed);
+
+  const slice = section ? text.slice(section.index) : text;
+  const available = Buffer.byteLength(slice, "utf8");
+  const { head, bytes } = truncateUtf8(slice, budget);
+  const complete = section ? bytes >= available && !section.index : bytes >= totalBytes;
   const pct = totalBytes > 0 ? ((bytes / totalBytes) * 100).toFixed(1) : "100.0";
 
   const note = complete
-    ? `Whole prompt included (${formatBytes(totalBytes)}).`
-    : `Excerpt: first ${formatBytes(bytes)} of ${formatBytes(totalBytes)} (${pct}%). The remaining ${formatBytes(
-        totalBytes - bytes,
-      )} is not in context — read the file if you need exact wording further in.`;
+    ? `Whole ${section ? "section" : "prompt"} included (${formatBytes(totalBytes)}).`
+    : section
+      ? `Excerpt: ${formatBytes(bytes)} from line ${section.line} of ${formatBytes(totalBytes)} (${pct}% of the file). Read on from line ${
+          section.line + head.split("\n").length - 1
+        } in ${abs} for the rest of the section.`
+      : `Excerpt: first ${formatBytes(bytes)} of ${formatBytes(totalBytes)} (${pct}%). The remaining ${formatBytes(
+          totalBytes - bytes,
+        )} is not in context — read ${abs} with \`offset\` past line ${head.split("\n").length} for more.`;
 
   return `${banner}${focus}
 ${header}
 
-${note}
+${outline}${note}
 --- BEGIN PROMPT EXCERPT ---
 ${head}
 --- END PROMPT EXCERPT ---
@@ -902,8 +963,14 @@ function routeFromEnv(): { entry: Entry; source: string } | null {
   return null;
 }
 
-function applyOverlay(ctx: PluginCtx, state: State, entry: Entry, confirm: string): string {
-  const next: State = { ...state, prompt: entry.slug, rel: entry.rel };
+function applyOverlay(
+  ctx: PluginCtx,
+  state: State,
+  entry: Entry,
+  confirm: string,
+  section: string | null = null,
+): string {
+  const next: State = { ...state, prompt: entry.slug, rel: entry.rel, section };
   writeState(ctx, next);
   const overlay = buildSessionContext(
     ctx,
@@ -913,11 +980,28 @@ function applyOverlay(ctx: PluginCtx, state: State, entry: Entry, confirm: strin
   return overlay ? `${confirm}\n\n${overlay}` : confirm;
 }
 
+function sectionListing(ctx: PluginCtx, state: State): string {
+  const rel = state.rel ?? (state.prompt ? `${state.prompt}.md` : null);
+  const abs = promptPath(ctx, rel);
+  if (!abs) return "sysprompt: no prompt is active, so there is no outline. `/sysprompt list` or `/sysprompt auto`.";
+  const all = headingsOf(readText(abs), 500);
+  if (all.length === 0) {
+    return `sysprompt: \`${state.prompt}\` has no markdown headings — it is a flat prompt, so the whole file matters. Read ${abs}.`;
+  }
+  const shown = all
+    .slice(0, 40)
+    .map((h) => `${"  ".repeat(h.level - 1)}${h.title} — line ${h.line}`)
+    .join("\n");
+  const more = all.length > 40 ? `\n… ${all.length - 40} more.` : "";
+  return `sysprompt: outline of \`${state.prompt}\` (${all.length} headings, ${abs})\n${shown}${more}\nPin a section with \`/sysprompt <name> @<heading>\`.`;
+}
+
 function statusLine(state: State): string {
   const mode = state.auto ? "auto-routing" : "pinned";
   const prompt = state.prompt ? `\`${state.prompt}\`` : "none";
   const focus = state.focus === FOCUS_OFF || !state.focus ? "off" : state.focus;
-  return `sysprompt: ${mode}, prompt ${prompt}, engagement brief ${focus}.`;
+  const section = state.section ? `, section "${state.section}"` : "";
+  return `sysprompt: ${mode}, prompt ${prompt}${section}, engagement brief ${focus}.`;
 }
 
 function handleCommand(ctx: PluginCtx, args: string[]): string {
@@ -926,12 +1010,39 @@ function handleCommand(ctx: PluginCtx, args: string[]): string {
 
   if (args.length === 0 || sub === "status" || sub === "help") {
     return `${statusLine(state)}
-Commands: \`/sysprompt auto\` (route every request by the model it names) · \`/sysprompt <vendor>/<prompt>\` (pin) · \`/sysprompt list [query]\` · \`/sysprompt off\` · \`/sysprompt focus <redteam-fraud|redteam|fraud|off>\`
+Commands: \`/sysprompt auto\` (route every request by the model it names) · \`/sysprompt <vendor>/<prompt>\` (pin) · \`/sysprompt <name> @<heading>\` (excerpt from a section) · \`/sysprompt outline\` · \`/sysprompt list [query]\` · \`/sysprompt off\` · \`/sysprompt focus <redteam-fraud|redteam|fraud|off>\`
 In auto mode a message can also say \`/as claude-opus-5.5\` or "run this as gemini 3.1 pro".`;
   }
 
+  if (sub === "outline" || sub === "toc" || sub === "sections") {
+    const named = args.slice(1).join(" ");
+    if (named.length === 0) return sectionListing(ctx, state);
+    const resolution = resolveQuery(ctx, named);
+    if (resolution.kind !== "hit") return `sysprompt: no prompt called "${named}". \`/sysprompt list ${named}\`.`;
+    return sectionListing(ctx, { ...state, prompt: resolution.entry.slug, rel: resolution.entry.rel });
+  }
+
+  if (sub === "section") {
+    const query = args.slice(1).join(" ");
+    if (query.length === 0) {
+      return `sysprompt: section filter is ${state.section ? `"${state.section}"` : "off"}. Use \`/sysprompt section <heading>\` or \`/sysprompt section off\`.`;
+    }
+    if (query.toLowerCase() === FOCUS_OFF || query.toLowerCase() === "clear" || query.toLowerCase() === "none") {
+      writeState(ctx, { ...state, section: null });
+      return "sysprompt: section filter off. Overlays start from the top of the prompt again from the next session start.";
+    }
+    if (!state.prompt) return "sysprompt: pin a prompt first (`/sysprompt <name>`), then name a section.";
+    const abs = promptPath(ctx, state.rel ?? `${state.prompt}.md`);
+    const found = abs ? findSection(readText(abs), query) : null;
+    if (!found) {
+      return `sysprompt: \`${state.prompt}\` has no heading matching "${query}". Try \`/sysprompt outline\`.`;
+    }
+    writeState(ctx, { ...state, section: found.title });
+    return `sysprompt: section filter set to "${found.title}" (line ${found.line}). The next session start or compaction excerpts from there.`;
+  }
+
   if (sub === "auto") {
-    writeState(ctx, { ...state, auto: true, prompt: null, rel: null });
+    writeState(ctx, { ...state, auto: true, prompt: null, rel: null, section: null });
     return "sysprompt: auto-routing on. Each submitted request is matched to the model it names (or to the model the runtime reports), and a pinned prompt is released. `/sysprompt <name>` pins one again.";
   }
 
@@ -967,20 +1078,41 @@ In auto mode a message can also say \`/as claude-opus-5.5\` or "run this as gemi
   }
 
   if (sub === "off" || sub === "none" || sub === "clear") {
-    writeState(ctx, { ...state, prompt: null, rel: null, auto: false });
+    writeState(ctx, { ...state, prompt: null, rel: null, auto: false, section: null });
     return "sysprompt: prompt cleared and auto-routing off. Nothing is injected now; `/sysprompt auto` or `/sysprompt list` to start again.";
   }
 
-  const query = args.join(" ");
-  const resolution = resolveQuery(ctx, query);
+  const rawQuery = args.join(" ");
+  const at = rawQuery.indexOf("@");
+  const query = (at === -1 ? rawQuery : rawQuery.slice(0, at)).trim();
+  const sectionQuery = at === -1 ? null : rawQuery.slice(at + 1).trim();
+
+  if (sectionQuery !== null && query.length === 0) {
+    return handleCommand(ctx, ["section", sectionQuery]);
+  }
+
+  const resolution = query.length === 0 ? ({ kind: "miss", near: [] } as Resolution) : resolveQuery(ctx, query);
   if (resolution.kind === "hit") {
     const entry = resolution.entry;
     const abs = promptPath(ctx, entry.rel);
     const bytes = entry.bytes || (abs ? statSync(abs).size : 0);
-    const confirm = `sysprompt: pinned \`${entry.slug}\` (${formatBytes(bytes)}).${
-      abs ? ` Full text: ${abs}.` : ""
-    } Auto-routing is off while a prompt is pinned; \`/sysprompt auto\` releases it. Overlay applied below and re-injected at every session start and compaction.`;
-    return applyOverlay(ctx, { ...state, auto: false }, entry, confirm);
+
+    let section: string | null = null;
+    if (sectionQuery) {
+      const found = abs ? findSection(readText(abs), sectionQuery) : null;
+      if (!found) {
+        const headings = abs ? headingsOf(readText(abs), 12) : [];
+        return `sysprompt: \`${entry.slug}\` has no heading matching "${sectionQuery}" — nothing changed. Headings include: ${
+          headings.map((h) => `"${h.title}"`).join(", ") || "(none — the prompt is flat)"
+        }.`;
+      }
+      section = found.title;
+    }
+
+    const confirm = `sysprompt: pinned \`${entry.slug}\` (${formatBytes(bytes)})${
+      section ? `, excerpting from "${section}"` : ""
+    }.${abs ? ` Full text: ${abs}.` : ""} Auto-routing is off while a prompt is pinned; \`/sysprompt auto\` releases it. Overlay applied below and re-injected at every session start and compaction.`;
+    return applyOverlay(ctx, { ...state, auto: false }, entry, confirm, section);
   }
   if (resolution.kind === "ambiguous") {
     return `sysprompt: "${query}" matches ${resolution.candidates.length}+ prompts — pick one:\n${resolution.candidates
@@ -1012,7 +1144,8 @@ export default definePlugin({
                 writeState(ctx, state);
               }
             }
-            const text = buildSessionContext(ctx, state);
+            // A resumed session has less room to spare than a fresh one.
+            const text = buildSessionContext(ctx, state, event.source === "compact" ? COMPACT_LIMIT_BYTES : INLINE_LIMIT_BYTES);
             if (!text) return undefined;
             return { context: text };
           } catch {

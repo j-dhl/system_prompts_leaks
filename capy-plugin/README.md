@@ -67,6 +67,9 @@ Hooks plugins are user/org-scoped, so installation is a review step, not a comma
 /as claude-opus-5.5               # one-off: route this request to that model's prompt
 /sysprompt list opus              # browse; no query lists everything (superseded hidden)
 /sysprompt anthropic/claude-opus-5 # pin this thread to that prompt (routing off)
+/sysprompt anthropic/claude-opus-5 @refusal   # pin, and excerpt from that heading
+/sysprompt outline                # line-numbered map of the active prompt's headings
+/sysprompt section refusal        # move the start of the excerpt to a heading
 /sysprompt claude-opus-5          # vendor prefix optional when the basename is unique
 /sysprompt off                    # stop injecting a prompt and stop routing
 /sysprompt focus fraud            # engagement brief: redteam-fraud (default) | redteam | fraud | off
@@ -90,11 +93,17 @@ removes the brief and injects the leaked prompt alone.
 ## Limits
 
 - **Inline context cap.** Hook context caps at ~10 KB inline; this plugin budgets 9,000 bytes for the
-  whole overlay. Large prompts (most of them — 400 KB to 1.3 MB) are therefore injected as a header
-  plus a first-N-bytes excerpt. The excerpt is labelled, its coverage is stated as a percentage, and
-  the full path is given so the agent can read the rest. Nothing truncates silently.
-- **Excerpt is the head of the file**, which is the role/preamble section — the useful part for
-  adopting a voice, not for reproducing prompt details from the middle.
+  whole overlay (6,000 after a compaction, when the thread has less room to spare). Large prompts —
+  most of them, 400 KB to 1.3 MB — are therefore injected as a header, a structure map and a
+  first-N-bytes excerpt. The excerpt is labelled, its coverage is stated as a percentage, and the
+  full path is given so the agent can read the rest. Nothing truncates silently.
+- **Structure map.** When a prompt does not fit, the overlay carries a heading outline with line
+  numbers, so the agent can `read` the exact range it needs instead of guessing where a section
+  lives. `/sysprompt outline` prints the full list; `/sysprompt <name> @<heading>` (or
+  `/sysprompt section <heading>`) moves the excerpt to that section.
+- **Excerpt is a contiguous run of text**, by default from the head of the file — the role/preamble
+  section, which is the useful part for adopting a voice. Nothing is summarised or paraphrased:
+  what you see is the vendor's own wording.
 - **No network, no extra dependencies.** The hook only imports `@capy/plugin-sdk` and `node:fs`/`node:path`,
   and only reads files under `ctx.repoDir` (paths are resolved and rejected if they escape it).
 - **Self-contained by design.** The registry lives inside `hooks.ts` as a generated block because the
