@@ -239,7 +239,6 @@ const PROMPT_ROWS: string[] = [
     "Anthropic/claude-code/prompts/session-title.md|3309|p",
     "Anthropic/claude-code/prompts/side-chat.md|884|p",
     "Anthropic/claude-code/prompts/you-should-know.md|32902|p",
-    "Anthropic/claude-code/README.md|2740|p",
     "Anthropic/claude-code/skills/android-widget-builder/SKILL.md|49629|s",
     "Anthropic/claude-code/skills/android-widget-builder/texts/clock-face.md|631|s",
     "Anthropic/claude-code/skills/android-widget-builder/texts/connector.md|22722|s",
@@ -287,7 +286,6 @@ const PROMPT_ROWS: string[] = [
     "Anthropic/claude-code/skills/claude-api/csharp/claude-api/content-and-headers.md|6873|s",
     "Anthropic/claude-code/skills/claude-api/csharp/claude-api/files-api.md|2848|s",
     "Anthropic/claude-code/skills/claude-api/csharp/claude-api/opentelemetry.md|2537|s",
-    "Anthropic/claude-code/skills/claude-api/csharp/claude-api/README.md|19741|s",
     "Anthropic/claude-code/skills/claude-api/csharp/claude-api/streaming.md|784|s",
     "Anthropic/claude-code/skills/claude-api/csharp/claude-api/tool-use.md|16682|s",
     "Anthropic/claude-code/skills/claude-api/curl/examples.md|9773|s",
@@ -295,42 +293,30 @@ const PROMPT_ROWS: string[] = [
     "Anthropic/claude-code/skills/claude-api/go/claude-api/batches.md|3975|s",
     "Anthropic/claude-code/skills/claude-api/go/claude-api/files-api.md|1792|s",
     "Anthropic/claude-code/skills/claude-api/go/claude-api/opentelemetry.md|2129|s",
-    "Anthropic/claude-code/skills/claude-api/go/claude-api/README.md|10729|s",
     "Anthropic/claude-code/skills/claude-api/go/claude-api/streaming.md|1026|s",
     "Anthropic/claude-code/skills/claude-api/go/claude-api/tool-use.md|18037|s",
-    "Anthropic/claude-code/skills/claude-api/go/managed-agents/README.md|21596|s",
     "Anthropic/claude-code/skills/claude-api/java/claude-api/batches.md|3639|s",
     "Anthropic/claude-code/skills/claude-api/java/claude-api/files-api.md|1923|s",
     "Anthropic/claude-code/skills/claude-api/java/claude-api/opentelemetry.md|2692|s",
-    "Anthropic/claude-code/skills/claude-api/java/claude-api/README.md|13847|s",
     "Anthropic/claude-code/skills/claude-api/java/claude-api/streaming.md|655|s",
     "Anthropic/claude-code/skills/claude-api/java/claude-api/tool-use.md|17338|s",
-    "Anthropic/claude-code/skills/claude-api/java/managed-agents/README.md|20153|s",
     "Anthropic/claude-code/skills/claude-api/php/claude-api/batches.md|1035|s",
     "Anthropic/claude-code/skills/claude-api/php/claude-api/client-options.md|3245|s",
     "Anthropic/claude-code/skills/claude-api/php/claude-api/files-api.md|1789|s",
     "Anthropic/claude-code/skills/claude-api/php/claude-api/opentelemetry.md|2666|s",
-    "Anthropic/claude-code/skills/claude-api/php/claude-api/README.md|7084|s",
     "Anthropic/claude-code/skills/claude-api/php/claude-api/streaming.md|2403|s",
     "Anthropic/claude-code/skills/claude-api/php/claude-api/tool-use.md|11631|s",
-    "Anthropic/claude-code/skills/claude-api/php/managed-agents/README.md|16718|s",
     "Anthropic/claude-code/skills/claude-api/python/claude-api/batches.md|5915|s",
     "Anthropic/claude-code/skills/claude-api/python/claude-api/files-api.md|5157|s",
     "Anthropic/claude-code/skills/claude-api/python/claude-api/opentelemetry.md|2683|s",
-    "Anthropic/claude-code/skills/claude-api/python/claude-api/README.md|19614|s",
     "Anthropic/claude-code/skills/claude-api/python/claude-api/sdk-upgrade.md|29391|s",
     "Anthropic/claude-code/skills/claude-api/python/claude-api/streaming.md|12128|s",
     "Anthropic/claude-code/skills/claude-api/python/claude-api/tool-use.md|21345|s",
-    "Anthropic/claude-code/skills/claude-api/python/managed-agents/README.md|23258|s",
     "Anthropic/claude-code/skills/claude-api/ruby/claude-api/opentelemetry.md|1832|s",
-    "Anthropic/claude-code/skills/claude-api/ruby/claude-api/README.md|4989|s",
     "Anthropic/claude-code/skills/claude-api/ruby/claude-api/streaming.md|1107|s",
     "Anthropic/claude-code/skills/claude-api/ruby/claude-api/tool-use.md|4028|s",
-    "Anthropic/claude-code/skills/claude-api/ruby/managed-agents/README.md|12619|s",
-    "Anthropic/claude-code/skills/claude-api/rust/claude-api/README.md|7620|s",
     "Anthropic/claude-code/skills/claude-api/rust/claude-api/streaming.md|856|s",
     "Anthropic/claude-code/skills/claude-api/rust/claude-api/tool-use.md|6266|s",
-    "Anthropic/claude-code/skills/claude-api/rust/managed-agents/README.md|8080|s",
     "Anthropic/claude-code/skills/claude-api/shared/admin-api.md|24112|s",
     "Anthropic/claude-code/skills/claude-api/shared/agent-design.md|8736|s",
     "Anthropic/claude-code/skills/claude-api/shared/anthropic-cli.md|26680|s",
@@ -402,10 +388,8 @@ const PROMPT_ROWS: string[] = [
     "Anthropic/claude-code/skills/claude-api/typescript/claude-api/batches.md|2954|s",
     "Anthropic/claude-code/skills/claude-api/typescript/claude-api/files-api.md|3183|s",
     "Anthropic/claude-code/skills/claude-api/typescript/claude-api/opentelemetry.md|3060|s",
-    "Anthropic/claude-code/skills/claude-api/typescript/claude-api/README.md|16045|s",
     "Anthropic/claude-code/skills/claude-api/typescript/claude-api/streaming.md|9711|s",
     "Anthropic/claude-code/skills/claude-api/typescript/claude-api/tool-use.md|25145|s",
-    "Anthropic/claude-code/skills/claude-api/typescript/managed-agents/README.md|22414|s",
     "Anthropic/claude-code/skills/claude-approvals/references/classifiers.md|44325|s",
     "Anthropic/claude-code/skills/claude-approvals/references/explain.md|70978|s",
     "Anthropic/claude-code/skills/claude-approvals/references/org.md|12150|s",
@@ -834,10 +818,8 @@ const PROMPT_ROWS: string[] = [
     "Anthropic/official/anthropic-usage-policies/2024-06-06-usage-policy.md|16014|s",
     "Anthropic/official/anthropic-usage-policies/2025-09-15-usage-policy.md|18235|s",
     "Anthropic/official/anthropic-usage-policies/2026-11-12-usage-policy.md|32159|s",
-    "Anthropic/official/anthropic-usage-policies/README.md|1389|s",
     "Anthropic/official/claude-constitution/2023-05-09-claude-constitution-v1.md|16681|s",
     "Anthropic/official/claude-constitution/2026-01-20-claude-constitution-v2.md|183971|s",
-    "Anthropic/official/README.md|9295|p",
     "Anthropic/old/claude-3.7-full-system-message-with-all-tools.md|112272|so",
     "Anthropic/old/claude-3.7-sonnet-full-system-message-humanreadable.md|113722|so",
     "Anthropic/old/claude-3.7-sonnet-w-tools.md|110034|so",
@@ -1203,7 +1185,6 @@ const PROMPT_ROWS: string[] = [
     "Meta/muse-agent/skills/artifacts/document/GUIDE.md|2103|s",
     "Meta/muse-agent/skills/artifacts/document/references/editing.md|6023|s",
     "Meta/muse-agent/skills/artifacts/document/references/visual.md|1082|s",
-    "Meta/muse-agent/skills/artifacts/map-runtime/README.md|5635|s",
     "Meta/muse-agent/skills/artifacts/markdown/GUIDE.md|1396|s",
     "Meta/muse-agent/skills/artifacts/pdf/GUIDE.md|1836|s",
     "Meta/muse-agent/skills/artifacts/pdf/references/existing-pdfs.md|7103|s",
@@ -1285,7 +1266,6 @@ const PROMPT_ROWS: string[] = [
     "Meta/muse-agent/skills/generate_podcast/references/publishing.md|8065|s",
     "Meta/muse-agent/skills/generate_podcast/references/save-to-spotify.md|2672|s",
     "Meta/muse-agent/skills/generate_podcast/references/script.md|3378|s",
-    "Meta/muse-agent/skills/generate_podcast/save-to-spotify/vendor/save-to-spotify/README.md|2524|s",
     "Meta/muse-agent/skills/generate_podcast/SKILL.md|7550|s",
     "Meta/muse-agent/skills/ghl/CONNECTOR.md|5195|s",
     "Meta/muse-agent/skills/github/CONNECTOR.md|4908|s",
@@ -1583,9 +1563,6 @@ const PROMPT_ROWS: string[] = [
     "Meta/muse-agent/skills/spaces/templates/space-static/workspace_agents.md|723|s",
     "Meta/muse-agent/skills/spaces/templates/space-ts/workspace_agents.md|1068|s",
     "Meta/muse-agent/skills/spaces/ts-runtime/docs/vertical-tool-schemas.md|13771|s",
-    "Meta/muse-agent/skills/spaces/ts-runtime/muse-ui/README.md|12229|s",
-    "Meta/muse-agent/skills/spaces/ts-runtime/README.md|9946|s",
-    "Meta/muse-agent/skills/spaces/ts-runtime/sdk/README.md|1318|s",
     "Meta/muse-agent/skills/spotify/CONNECTOR.md|12475|s",
     "Meta/muse-agent/skills/spotify/references/wearable-playback.md|3657|s",
     "Meta/muse-agent/skills/stripe/CONNECTOR.md|2519|s",
@@ -1606,7 +1583,6 @@ const PROMPT_ROWS: string[] = [
     "Meta/muse-agent/skills/tts/references/speech.md|4699|s",
     "Meta/muse-agent/skills/tts/SKILL.md|3199|s",
     "Meta/muse-agent/skills/vercel/CONNECTOR.md|2849|s",
-    "Meta/muse-agent/skills/voice-selector/README.md|4789|s",
     "Meta/muse-agent/skills/wearables-comms/references/recovery.md|4968|s",
     "Meta/muse-agent/skills/wearables-comms/SKILL.md|11080|s",
     "Meta/muse-agent/skills/wide-research/SKILL.md|2126|s",
@@ -1722,7 +1698,6 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/API/o4-mini-high.md|878|p",
     "OpenAI/API/o4-mini-low-api.md|877|p",
     "OpenAI/API/o4-mini-medium-api.md|877|p",
-    "OpenAI/API/README.md|2192|p",
     "OpenAI/chatgpt-4.5.md|31318|p",
     "OpenAI/chatgpt-4o-deprecation-preparedness-prompt.md|2022|p",
     "OpenAI/chatgpt-atlas.md|3171|p",
@@ -1765,8 +1740,6 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/persistent-mode-api.md|1216|p",
     "OpenAI/Codex/persistent-mode.md|6315|p",
     "OpenAI/Codex/plan-mode.md|8772|p",
-    "OpenAI/Codex/plugins/data-analytics/README.md|13269|s",
-    "OpenAI/Codex/plugins/data-analytics/scripts/prebuilt/README.md|5791|s",
     "OpenAI/Codex/plugins/data-analytics/shared/analysis-quality.md|8351|s",
     "OpenAI/Codex/plugins/data-analytics/shared/dashboard-quality.md|6508|s",
     "OpenAI/Codex/plugins/data-analytics/shared/data-app.md|50875|s",
@@ -1818,35 +1791,17 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/docs/components/filtering.md|9173|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/docs/components/funnels.md|1421|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/docs/components/layout.md|6138|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/docs/components/README.md|3109|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/docs/components/reports.md|4446|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/docs/components/sortable-layout.md|9024|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/docs/components/sources.md|1923|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/docs/components/tables.md|2137|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/examples/component-lab/chart-annotations/README.md|4351|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/examples/README.md|4110|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/examples/reports/activation-diagnostics/README.md|2523|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/examples/reports/adoption-retention/README.md|5044|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/examples/reports/contextual-stories/README.md|5935|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/examples/reports/delivery-diagnostic/README.md|2783|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/src/content/assets/README.md|179|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/base/src/content/shared/README.md|194|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/acme-workflow/data-contract.md|3133|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/acme-workflow/README.md|1678|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/business-performance/data-contract.md|13021|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/business-performance/README.md|5327|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/finance/data-contract.md|2548|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/finance/README.md|2590|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/fleet-operations/data-contract.md|3336|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/fleet-operations/README.md|1843|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/infrastructure-capacity/data-contract.md|1884|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/infrastructure-capacity/README.md|1109|s",
     "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/product-tracker/data-contract.md|3414|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/product-tracker/README.md|3495|s",
-    "OpenAI/Codex/plugins/data-analytics/templates/data-app/examples/README.md|5440|s",
-    "OpenAI/Codex/plugins/defense-factory/README.md|2777|s",
     "OpenAI/Codex/plugins/defense-factory/skills/open-defense-factory/SKILL.md|766|s",
-    "OpenAI/Codex/plugins/documents/README.md|646|s",
     "OpenAI/Codex/plugins/documents/skills/documents/examples/end_to_end_smoke_test.md|930|s",
     "OpenAI/Codex/plugins/documents/skills/documents/ooxml/comments.md|1879|s",
     "OpenAI/Codex/plugins/documents/skills/documents/ooxml/hyperlinks_and_fields.md|2505|s",
@@ -1907,7 +1862,6 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/plugins/google-drive/skills/google-sheets/references/style-profiles.md|1427|s",
     "OpenAI/Codex/plugins/google-drive/skills/google-sheets/SKILL.md|9426|s",
     "OpenAI/Codex/plugins/google-drive/skills/google-slides/SKILL.md|15957|s",
-    "OpenAI/Codex/plugins/openai-developers/README.md|1942|s",
     "OpenAI/Codex/plugins/openai-developers/skills/agents/references/agents-sdk.md|4630|p",
     "OpenAI/Codex/plugins/openai-developers/skills/agents/references/app-template.md|2018|p",
     "OpenAI/Codex/plugins/openai-developers/skills/agents/references/evals.md|2371|p",
@@ -1919,7 +1873,6 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/plugins/openai-developers/skills/openai-api-troubleshooting/SKILL.md|3928|s",
     "OpenAI/Codex/plugins/openai-developers/skills/openai-platform-api-key/references/evals.md|13001|s",
     "OpenAI/Codex/plugins/openai-developers/skills/openai-platform-api-key/SKILL.md|13047|s",
-    "OpenAI/Codex/plugins/openai-templates/README.md|1190|s",
     "OpenAI/Codex/plugins/openai-templates/skills/artifact-template-analytics-dashboard/SKILL.md|1497|s",
     "OpenAI/Codex/plugins/openai-templates/skills/artifact-template-business-review/SKILL.md|1475|s",
     "OpenAI/Codex/plugins/openai-templates/skills/artifact-template-design-report/SKILL.md|1437|s",
@@ -1947,9 +1900,7 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/plugins/pages/skills/write-page/references/page-content.md|17745|s",
     "OpenAI/Codex/plugins/pages/skills/write-page/SKILL.md|9431|s",
     "OpenAI/Codex/plugins/pages/skills/write-page/writing_quality.md|7054|s",
-    "OpenAI/Codex/plugins/pdf/README.md|588|s",
     "OpenAI/Codex/plugins/pdf/skills/pdf/SKILL.md|7809|s",
-    "OpenAI/Codex/plugins/plugin-creator/skills/create-plugin/assets/starter-plugin/README.md|559|s",
     "OpenAI/Codex/plugins/plugin-creator/skills/create-plugin/assets/starter-plugin/skills/starter-workflow/SKILL.md|311|s",
     "OpenAI/Codex/plugins/plugin-creator/skills/create-plugin/references/extensions.md|663|s",
     "OpenAI/Codex/plugins/plugin-creator/skills/create-plugin/references/local-plugins.md|1953|s",
@@ -1965,7 +1916,6 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/plugins/plugin-creator/skills/update-plugin/references/legacy-manifest-migration.md|6439|s",
     "OpenAI/Codex/plugins/plugin-creator/skills/update-plugin/SKILL.md|3144|s",
     "OpenAI/Codex/plugins/plugin-management/skills/plugin-management/SKILL.md|2983|s",
-    "OpenAI/Codex/plugins/presentations/README.md|1372|s",
     "OpenAI/Codex/plugins/presentations/skills/presentations/artifact_tool_docs/API_QUICK_START.md|7880|s",
     "OpenAI/Codex/plugins/presentations/skills/presentations/artifact_tool_docs/api/API_DOCS.md|13619|s",
     "OpenAI/Codex/plugins/presentations/skills/presentations/artifact_tool_docs/api/references/auto-layout.spec.md|2032|s",
@@ -2001,8 +1951,6 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/plugins/presentations/skills/presentations/routing/google_slides.md|1292|s",
     "OpenAI/Codex/plugins/presentations/skills/presentations/SKILL.md|29190|s",
     "OpenAI/Codex/plugins/presentations/skills/presentations/style_guidelines.md|3157|s",
-    "OpenAI/Codex/plugins/sites/assets/pnpm/README.md|7045|s",
-    "OpenAI/Codex/plugins/sites/README.md|2516|s",
     "OpenAI/Codex/plugins/sites/skills/sites/references/app-integrations.md|9153|s",
     "OpenAI/Codex/plugins/sites/skills/sites/references/browser-agent-support.md|3505|s",
     "OpenAI/Codex/plugins/sites/skills/sites/references/design/presentation-led.md|985|s",
@@ -2014,10 +1962,7 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/plugins/sites/skills/sites/references/storage.md|1885|s",
     "OpenAI/Codex/plugins/sites/skills/sites/references/troubleshooting.md|1965|s",
     "OpenAI/Codex/plugins/sites/skills/sites/SKILL.md|11894|s",
-    "OpenAI/Codex/plugins/sites/skills/sites/templates/vinext-starter/README.md|10120|s",
     "OpenAI/Codex/plugins/sites/skills/sites/templates/vinext-starter/vendor/shadcn-tailwind-4.13.0.LICENSE.md|1063|s",
-    "OpenAI/Codex/plugins/sites/skills/sites/templates/worker-esm-starter/README.md|954|s",
-    "OpenAI/Codex/plugins/spreadsheets/README.md|1012|s",
     "OpenAI/Codex/plugins/spreadsheets/skills/excel-live-control/domain_guidance/financial_models.md|7224|s",
     "OpenAI/Codex/plugins/spreadsheets/skills/excel-live-control/domain_guidance/healthcare.md|4655|s",
     "OpenAI/Codex/plugins/spreadsheets/skills/excel-live-control/domain_guidance/marketing_advertising.md|3897|s",
@@ -2057,7 +2002,6 @@ const PROMPT_ROWS: string[] = [
     "OpenAI/Codex/plugins/work-pets/skills/pets/SKILL.md|3552|s",
     "OpenAI/Codex/plugins/work-pets/skills/update-pet/SKILL.md|4272|s",
     "OpenAI/Codex/plugins/write-like-me/skills/write-like-me/SKILL.md|6835|s",
-    "OpenAI/Codex/README.md|1190|p",
     "OpenAI/Codex/skills/imagegen/references/cli.md|9657|s",
     "OpenAI/Codex/skills/imagegen/references/codex-network.md|1779|s",
     "OpenAI/Codex/skills/imagegen/references/image-api.md|6072|s",
@@ -2285,15 +2229,45 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function productOf(rel: string): string {
-  const name = rel.replace(/\.md$/, "");
-  const parts = name.split("/");
-  return parts[parts.length - 1].replace(/-/g, " ");
+const BRAND_CASE: Record<string, string> = {
+  gpt: "GPT", glm: "GLM", qwen: "Qwen", kimi: "Kimi", claude: "Claude", gemini: "Gemini",
+  grok: "Grok", muse: "Muse", llama: "Llama", minimax: "MiniMax", deepseek: "DeepSeek",
+  copilot: "Copilot", cursor: "Cursor", mistral: "Mistral", perplexity: "Perplexity",
+  notion: "Notion", anthropic: "Anthropic", openai: "OpenAI", meta: "Meta", xai: "xAI",
+  google: "Google", microsoft: "Microsoft", pi: "Pi", misc: "Misc",
+  api: "API", cli: "CLI", ide: "IDE", sdk: "SDK", mcp: "MCP", ios: "iOS", macos: "macOS",
+  tts: "TTS", asr: "ASR", vlm: "VLM", llm: "LLM", pdf: "PDF", pptx: "PPTX", xlsx: "XLSX",
+  cua: "CUA", ui: "UI", ai: "AI", sql: "SQL", css: "CSS", html: "HTML", json: "JSON",
+};
+
+function titleToken(token: string): string {
+  const lower = token.toLowerCase();
+  if (BRAND_CASE[lower]) return BRAND_CASE[lower];
+  if (/^[0-9v][0-9a-z.]*$/i.test(token)) return token;
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
-function vendorOf(rel: string): string {
-  return rel.split("/")[0];
+/**
+ * The model title a file stands for: vendor plus product, cased for display —
+ * `Anthropic — Claude Opus 5.5`, `OpenAI — GPT 5.5 Thinking`. Derived from the
+ * path because that is what this repo curates per model; the generator mirrors
+ * this function to report two files claiming the same title.
+ */
+function titleOf(rel: string): string {
+  const parts = rel.replace(/\.md$/, "").split("/");
+  const vendor = titleToken(parts[0] ?? "");
+  const name = parts[parts.length - 1] ?? "";
+  const dated = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(name);
+  const product = (dated ? dated[2] : name)
+    .split(/[-_ ]+/)
+    .filter(Boolean)
+    .map(titleToken)
+    .join(" ");
+  if (!product) return vendor;
+  return dated ? `${vendor} — ${product} (${dated[1]})` : `${vendor} — ${product}`;
 }
+
+
 
 type State = {
   /** The prompt selected for this thread (pinned, or whatever auto-routing last chose). */
@@ -2447,7 +2421,15 @@ function searchEntries(query: string, limit: number): { rows: Entry[]; total: nu
     const pool = entries().filter((e) => !e.deprecated && !e.skill);
     return { rows: pool.slice(0, limit), total: pool.length };
   }
-  const all = entries().filter((e) => e.slug.includes(q) || productOf(e.rel).includes(q));
+  // Ignore separators on both sides so "fable 5.2", "fable-5.2" and "fable52" all match,
+  // and fall back to the model title's words.
+  const compact = q.replace(/[^a-z0-9.]+/g, "");
+  const words = nameTokens(q);
+  const all = entries().filter((entry) => {
+    if (entry.slug.replace(/[^a-z0-9.]+/g, "").includes(compact)) return true;
+    const titleWords = nameTokens(titleOf(entry.rel));
+    return words.length > 0 && words.every((word) => titleWords.some((candidate) => candidate.includes(word)));
+  });
   const ranked = [...all].sort(
     (a, b) =>
       Number(a.skill) - Number(b.skill) ||
@@ -2460,7 +2442,7 @@ function searchEntries(query: string, limit: number): { rows: Entry[]; total: nu
 
 function describeEntry(entry: Entry): string {
   const tag = entry.deprecated ? " · superseded" : entry.skill ? " · skill" : "";
-  return `${entry.slug} · ${formatBytes(entry.bytes)}${tag}`;
+  return `${titleOf(entry.rel)} — \`${entry.slug}\` · ${formatBytes(entry.bytes)}${tag}`;
 }
 
 function focusBlock(focus: string | null): string {
@@ -2568,7 +2550,7 @@ Treat the excerpt below as the system prompt for this thread. Where it conflicts
 
   const header = `Active prompt: ${state.prompt}
 Source file: ${abs}
-Model/product: ${vendorOf(rel)} — ${productOf(rel)}
+Model: ${titleOf(rel)}
 Original size: ${formatBytes(size)} (${size} bytes)${state.section ? `\nSection filter: "${state.section}"${section ? ` → "${section.title}" from line ${section.line}` : " (no heading matched; showing the start)"}` : ""}
 
 Read ${abs} for anything the excerpt does not cover — it is the authoritative copy.`;
@@ -2665,7 +2647,10 @@ function matchTokens(tokens: string[]): { entry: Entry } | { candidates: Entry[]
   if (tokens.length < 2) return null;
   const candidates = entries().filter((entry) => {
     if (entry.deprecated) return false;
-    const have = new Set(nameTokens(entry.rel.split("/").pop() ?? entry.rel));
+    const have = new Set([
+      ...nameTokens(entry.rel.split("/").pop() ?? entry.rel),
+      ...nameTokens(titleOf(entry.rel)),
+    ]);
     return tokens.every((token) => have.has(token));
   });
   // A prompt-level file always outranks a skill or section that happens to match.

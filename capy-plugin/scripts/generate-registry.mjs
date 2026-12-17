@@ -23,7 +23,7 @@ const HOOKS = join(PLUGIN_DIR, "hooks.ts");
 const INDEX = join(PLUGIN_DIR, "PROMPTS.md");
 
 const SKIP_DIRS = new Set([".git", "node_modules", ".github", "capy-plugin"]);
-// Repo documentation, not a prompt.
+// Repo documentation and index files, not prompts.
 const SKIP_FILES = new Set(["readme.md"]);
 const PROMPT_DIRS = new Set(["agents", "prompts", "slash-commands", "output-styles"]);
 const DEPRECATED_DIRS = new Set(["old", "legacy"]);
@@ -50,7 +50,7 @@ function classify(abs) {
   const rel = relative(ROOT, abs).split(sep).join("/");
   const segments = rel.split("/");
   const name = segments[segments.length - 1].toLowerCase();
-  if (SKIP_FILES.has(name) && segments.length === 1) return null;
+  if (SKIP_FILES.has(name)) return null;
   if (segments.some((s) => SKIP_DIRS.has(s))) return null;
 
   const superseded = segments.some((s) => DEPRECATED_DIRS.has(s.toLowerCase()));
@@ -87,6 +87,51 @@ function formatBytes(n) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Mirrors titleOf() in hooks.ts — keep the two in step.
+const BRAND_CASE = {
+  gpt: "GPT", glm: "GLM", qwen: "Qwen", kimi: "Kimi", claude: "Claude", gemini: "Gemini",
+  grok: "Grok", muse: "Muse", llama: "Llama", minimax: "MiniMax", deepseek: "DeepSeek",
+  copilot: "Copilot", cursor: "Cursor", mistral: "Mistral", perplexity: "Perplexity",
+  notion: "Notion", anthropic: "Anthropic", openai: "OpenAI", meta: "Meta", xai: "xAI",
+  google: "Google", microsoft: "Microsoft", pi: "Pi", misc: "Misc",
+  api: "API", cli: "CLI", ide: "IDE", sdk: "SDK", mcp: "MCP", ios: "iOS", macos: "macOS",
+  tts: "TTS", asr: "ASR", vlm: "VLM", llm: "LLM", pdf: "PDF", pptx: "PPTX", xlsx: "XLSX",
+  cua: "CUA", ui: "UI", ai: "AI", sql: "SQL", css: "CSS", html: "HTML", json: "JSON",
+};
+
+function titleToken(token) {
+  const lower = token.toLowerCase();
+  if (BRAND_CASE[lower]) return BRAND_CASE[lower];
+  if (/^[0-9v][0-9a-z.]*$/i.test(token)) return token;
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+function titleOf(rel) {
+  const parts = rel.replace(/\.md$/, "").split("/");
+  const vendor = titleToken(parts[0] ?? "");
+  const name = parts[parts.length - 1] ?? "";
+  const dated = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(name);
+  const product = (dated ? dated[2] : name)
+    .split(/[-_ ]+/)
+    .filter(Boolean)
+    .map(titleToken)
+    .join(" ");
+  if (!product) return vendor;
+  return dated ? `${vendor} — ${product} (${dated[1]})` : `${vendor} — ${product}`;
+}
+
+/** Two prompt-level files claiming one model title would make routing ambiguous. */
+function titleCollisions(rows) {
+  const byTitle = new Map();
+  for (const row of rows) {
+    if (!row.promptLevel) continue;
+    const title = titleOf(row.rel);
+    if (!byTitle.has(title)) byTitle.set(title, []);
+    byTitle.get(title).push(row.rel);
+  }
+  return [...byTitle.entries()].filter(([, rels]) => rels.length > 1);
+}
+
 function index(rows) {
   const prompts = rows.filter((r) => r.promptLevel);
   const others = rows.filter((r) => !r.promptLevel);
@@ -118,13 +163,13 @@ function index(rows) {
     const aux = files.filter((r) => !r.promptLevel);
     out.push(`## ${vendor}`, "");
     for (const row of main) {
-      out.push(`- \`${row.rel.slice(0, -3).toLowerCase()}\` — ${formatBytes(row.bytes)}`);
+      out.push(`- **${titleOf(row.rel)}** — \`${row.rel.slice(0, -3).toLowerCase()}\` · ${formatBytes(row.bytes)}`);
     }
     if (aux.length > 0) {
       out.push("", `<details><summary>${aux.length} skill / supporting files</summary>`, "");
       for (const row of aux) {
         out.push(
-          `- \`${row.rel.slice(0, -3).toLowerCase()}\` — ${formatBytes(row.bytes)}${row.superseded ? " _(superseded)_" : ""}`,
+          `- ${titleOf(row.rel)} — \`${row.rel.slice(0, -3).toLowerCase()}\` · ${formatBytes(row.bytes)}${row.superseded ? " _(superseded)_" : ""}`,
         );
       }
       out.push("", "</details>");
@@ -162,3 +207,12 @@ console.log(
   `wrote ${rows.length} entries (${prompts} prompt-level, ${rows.length - prompts} skill/supporting, ` +
     `${rows.filter((r) => r.superseded).length} superseded) into hooks.ts and PROMPTS.md`,
 );
+const collisions = titleCollisions(rows);
+console.log(
+  collisions.length === 0
+    ? "titles: every prompt-level file has its own model title"
+    : `titles: ${collisions.length} titles shared by more than one prompt-level file (routing prefers the shallowest):`,
+);
+for (const [title, rels] of collisions.slice(0, 20)) {
+  console.log(`  ${title}: ${rels.join(", ")}`);
+}

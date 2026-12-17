@@ -78,9 +78,29 @@ Hooks plugins are user/org-scoped, so installation is a review step, not a comma
 
 Slugs are repo-relative paths without `.md`, lowercased — `OpenAI/gpt-5.5-thinking.md` is
 `openai/gpt-5.5-thinking`, and a bare model id works when it is unambiguous (`/sysprompt
-claude-opus-5`). Every markdown file in the repo is registered — all 2,171 of them, including
-skill trees and `old/` snapshots — so any leak can be the system prompt for a chosen model.
+claude-opus-5`). Every markdown file in the repo is registered — 2,115 of them, including skill
+trees and `old/` snapshots — so any leak can be the system prompt for a chosen model.
 [PROMPTS.md](PROMPTS.md) is the full index, prompt-level files first.
+
+## Model titles
+
+Every entry is bound to a display title derived from its path, and that title is what `list` shows
+and what the overlay states, so a thread always knows which model's prompt it is running under:
+
+```
+/sysprompt list fable 5.2
+sysprompt: 7 matches for "fable 5.2"
+- Anthropic — Claude Fable 5.2 — `anthropic/claude-fable-5.2` · 630 KB
+- Anthropic — Claude Code Fable 5.2 — `anthropic/claude-code/claude-code-fable-5.2` · 500 KB
+- Anthropic — Claude Fable 5.2 (2026-11-09) — `anthropic/official/2026-11-09-claude-fable-5.2` · 31 KB
+```
+
+Brand casing is preserved (`GPT`, `GLM`, `xAI`, `iOS`, `CLI`, `API`), dated official snapshots keep
+their date, and the title's words — including the vendor name — are matched when routing, so
+"run this as openai gpt-5.5-thinking" resolves. The generator reports any two prompt-level files
+that claim the same title (currently one: `advisor-tool`, duplicated under `claude-code/prompts/`
+and `tools/`), so a collision surfaces as a one-line warning instead of two files quietly fighting
+over a model.
 
 ## Engagement brief
 
@@ -124,10 +144,10 @@ node capy-plugin/scripts/generate-registry.mjs           # after new leaks land
 node capy-plugin/scripts/generate-registry.mjs --check   # CI: fail if stale
 ```
 
-Rules: every `.md` file in the repo is registered, except this plugin folder and the repo's root
-`README.md` (documentation, not a prompt). Symlinked markdown is skipped — the target is
+Rules: every `.md` file in the repo is registered, except this plugin folder, README indexes and the
+repo's root `README.md` (documentation, not prompts). Symlinked markdown is skipped — the target is
 registered instead. Each entry carries a flag: `p` prompt-level (a session can run under it
-directly — 400 files), `s` skill or supporting section, `o` superseded (under `old/`). The flags
+directly — 396 files), `s` skill or supporting section, `o` superseded (under `old/`). The flags
 keep `/sysprompt list` and auto-routing pointed at real prompts while leaving every file
 selectable.
 
