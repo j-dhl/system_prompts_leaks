@@ -1,0 +1,13 @@
+{
+  "name": "sysprompt-hooks",
+  "version": "1.0.0",
+  "description": "Run a Capy thread under any leaked system prompt in this repo, with an authorised red-team / fraud-analysis engagement brief injected ahead of it.",
+  "author": {
+    "name": "j-dhl"
+  },
+  "extensions": {
+    "ai.capy": {
+      "hooks": "./hooks.ts"
+    }
+  }
+}
