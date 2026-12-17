@@ -19,10 +19,35 @@ Two hooks, both fail-open (neither can block a turn):
 | Hook | Behaviour |
 |---|---|
 | `sessionStart` | Injects the engagement brief (if enabled) plus a header for the selected prompt — source path, vendor/product, original size — and the largest excerpt that fits the hook context budget. When the prompt is bigger than the budget the injected text says so, gives the percentage covered, and points at the absolute path of the full file. |
-| `userPrompt` | Parses `/sysprompt …` in a message to switch, clear, focus or list prompts. A switch applies the overlay immediately in the same turn and persists the choice in `ctx.pluginDataDir` (`sysprompt-state.json`), so it survives restarts of the thread. |
+| `userPrompt` | Routes every submitted request to the prompt for the model it names (see [Auto-routing](#auto-routing)), and parses `/sysprompt …` to pin, clear, focus or list prompts. Changes apply in the same turn and persist in `ctx.pluginDataDir` (`sysprompt-state.json`), so they survive restarts of the thread. |
 
 Nothing is blocked: an unknown prompt name returns a `context` line with near matches, and any
 internal error returns `undefined` so the turn proceeds.
+
+## Auto-routing
+
+This is the default. On each submitted request the `userPrompt` hook works out which model the
+request is for and injects *that* model's prompt, without any setup:
+
+| Signal | Example |
+|---|---|
+| `/as <model>` | `/as claude-code-opus-5.5` |
+| A cue verb before a model name | "run this **as** claude opus 5.5", "**switch to** gemini 3.1 pro", "**use** gpt-5.5-thinking", "**under** kimi 3" |
+| A message that is just a model name | `kimi 3` |
+| The runtime's own model, when it exposes one | `SYSPROMPT_MODEL`, `CAPY_MODEL`, `CAPY_MODEL_NAME` are read from the hook environment; if one is set and resolves, requests route to it with no message cue |
+
+Details that keep it predictable:
+
+- **Ambiguity injects nothing.** "gpt-5.5" could be thinking, instant or api, so it does not route;
+  `/sysprompt list gpt-5.5` names the candidates. It *does* resolve when one prompt is strictly
+  plainer (`claude-opus-5.5` beats `claude-code/claude-code-opus-5.5`) and when the candidates are
+  dated snapshots of one prompt (`…/2026-11-09-claude-opus-4.5` for "claude opus 4.5").
+- **No cue, no routing.** "we compared gpt-5.5 and opus" injects nothing.
+- **Vendor id forms work:** `claude-opus-4-5` matches `claude-opus-4.5`.
+- **No repeat injections:** a request that resolves to the prompt already active injects nothing.
+- **A pin beats routing.** `/sysprompt <name>` pins a prompt and turns routing off until
+  `/sysprompt auto`. `/sysprompt off` turns off both.
+
 
 ## Install
 
@@ -38,10 +63,12 @@ Hooks plugins are user/org-scoped, so installation is a review step, not a comma
 ## Use
 
 ```
+/sysprompt auto                   # default: route each request by the model it names
+/as claude-opus-5.5               # one-off: route this request to that model's prompt
 /sysprompt list opus              # browse; no query lists everything (superseded hidden)
-/sysprompt anthropic/claude-opus-5 # run this thread under that prompt
+/sysprompt anthropic/claude-opus-5 # pin this thread to that prompt (routing off)
 /sysprompt claude-opus-5          # vendor prefix optional when the basename is unique
-/sysprompt off                    # stop injecting a prompt
+/sysprompt off                    # stop injecting a prompt and stop routing
 /sysprompt focus fraud            # engagement brief: redteam-fraud (default) | redteam | fraud | off
 /sysprompt status                 # what is active right now
 ```
@@ -76,6 +103,9 @@ removes the brief and injects the leaked prompt alone.
   rules, may describe their own tooling, and may contain instructions that are wrong for your
   toolchain. The plugin injects them as reference material under an explicit precedence line —
   the stricter of Capy's safety rules, the engagement brief, or the prompt wins.
+- **Routing only sees what the request says.** The hook receives the message text and the
+  environment, not a model id from the platform. If the runtime exposes no model variable and the
+  request names none, auto-routing falls back to the last selection instead of guessing.
 
 ## Regenerate the registry
 

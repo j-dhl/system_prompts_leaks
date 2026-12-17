@@ -532,7 +532,14 @@ function vendorOf(rel: string): string {
   return rel.split("/")[0];
 }
 
-type State = { prompt: string | null; rel: string | null; focus: string | null };
+type State = {
+  /** The prompt selected for this thread (pinned, or whatever auto-routing last chose). */
+  prompt: string | null;
+  rel: string | null;
+  focus: string | null;
+  /** Auto-routing: match the model named in each submitted request. A manual pin turns it off. */
+  auto: boolean;
+};
 
 function statePath(ctx: PluginCtx): string {
   return join(ctx.pluginDataDir, STATE_FILE);
@@ -547,9 +554,10 @@ function readState(ctx: PluginCtx): State {
       prompt,
       rel: prompt ? (rel ?? knownRel(prompt) ?? `${prompt}.md`) : null,
       focus: typeof raw.focus === "string" ? raw.focus : DEFAULT_FOCUS,
+      auto: typeof raw.auto === "boolean" ? raw.auto : true,
     };
   } catch {
-    return { prompt: null, rel: null, focus: DEFAULT_FOCUS };
+    return { prompt: null, rel: null, focus: DEFAULT_FOCUS, auto: true };
   }
 }
 
@@ -769,10 +777,147 @@ function parseCommand(text: string): string[] | null {
   return null;
 }
 
+
+const MODEL_STOPWORDS = new Set([
+  "the", "this", "that", "it", "a", "an", "my", "our", "your", "for", "with", "and", "to", "in",
+  "of", "task", "engagement", "thread", "prompt", "like", "mode", "style",
+]);
+const MODEL_CUE =
+  /\b(?:as|using|use|with|under|via|switch(?:ing)?\s+to|run\s+as|run\s+under|in\s+the\s+style\s+of)\s+([a-z0-9][a-z0-9 ._-]{1,60})/i;
+const ENV_MODEL_KEYS = ["SYSPROMPT_MODEL", "CAPY_MODEL", "CAPY_MODEL_NAME"];
+
+function nameTokens(value: string): string[] {
+  return value
+    .toLowerCase()
+    .replace(/\.md$/, "")
+    .split(/[^a-z0-9.]+/)
+    .filter((token) => token.length > 0 && !MODEL_STOPWORDS.has(token));
+}
+
+/** "claude-opus-4-5" style vendor ids also match "claude-opus-4.5" file names. */
+function nameTokenSets(value: string): string[][] {
+  const base = nameTokens(value);
+  const collapsed: string[] = [];
+  for (let i = 0; i < base.length; i += 1) {
+    if (/^\d+$/.test(base[i])) {
+      let j = i;
+      let joined = base[i];
+      while (j + 1 < base.length && /^\d+$/.test(base[j + 1])) {
+        joined += `.${base[j + 1]}`;
+        j += 1;
+      }
+      collapsed.push(joined);
+      i = j;
+    } else {
+      collapsed.push(base[i]);
+    }
+  }
+  return collapsed.length === base.length ? [base] : [base, collapsed];
+}
+
+function depthOf(entry: Entry): number {
+  return entry.rel.split("/").length;
+}
+
+/**
+ * Match a model name to a prompt. Ambiguity resolves only when one prompt is strictly
+ * plainer (fewer name tokens, shallower path — the vendor-level prompt beats its
+ * claude-code/ variant) or when every candidate is a dated snapshot of the same name,
+ * in which case the newest snapshot wins. Anything else stays ambiguous, so a loose
+ * mention injects nothing.
+ */
+function matchTokens(tokens: string[]): { entry: Entry } | { candidates: Entry[] } | null {
+  if (tokens.length < 2) return null;
+  const hits = entries().filter((entry) => {
+    if (entry.deprecated) return false;
+    const have = new Set(nameTokens(entry.rel.split("/").pop() ?? entry.rel));
+    return tokens.every((token) => have.has(token));
+  });
+  if (hits.length === 0) return null;
+  if (hits.length === 1) return { entry: hits[0] };
+
+  const rank = (entry: Entry): [number, number, number] => [
+    nameTokens(entry.rel.split("/").pop() ?? entry.rel).length,
+    depthOf(entry),
+    entry.rel.length,
+  ];
+  const sorted = [...hits].sort((a, b) => {
+    const [at, ad, al] = rank(a);
+    const [bt, bd, bl] = rank(b);
+    return at - bt || ad - bd || al - bl || a.slug.localeCompare(b.slug);
+  });
+  const [first, second] = sorted;
+  const [ft, fd, fl] = rank(first);
+  const [st, sd, sl] = rank(second);
+  if (ft !== st || fd !== sd || fl !== sl) return { entry: first };
+
+  const snapshots = sorted.map((entry) =>
+    (entry.rel.split("/").pop() ?? "").replace(/^\d{4}-\d{2}-\d{2}-/, ""),
+  );
+  if (new Set(snapshots).size === 1) {
+    return { entry: sorted.reduce((best, cur) => (cur.rel > best.rel ? cur : best), sorted[0]) };
+  }
+  return { candidates: sorted.slice(0, 6) };
+}
+
+function matchModel(value: string): { entry: Entry } | { candidates: Entry[] } | null {
+  for (const tokens of nameTokenSets(value)) {
+    const result = matchTokens(tokens);
+    if (result) return result;
+  }
+  return null;
+}
+
+/** Pull a model name out of a submitted request: "/as <model>", a cue like "as/using/switch to", or a bare name. */
+function routeFromText(text: string): { entry: Entry; phrase: string } | null {
+  const asCommand = /^\s*\/as\s+(.+)$/im.exec(text);
+  const candidate = asCommand ? asCommand[1] : (MODEL_CUE.exec(text)?.[1] ?? null);
+
+  if (!candidate) {
+    const bare = text.trim().replace(/[?.!]+$/, "");
+    if (bare.length > 0 && bare.split(/\s+/).length <= 4) {
+      const match = matchModel(bare);
+      if (match && "entry" in match) return { entry: match.entry, phrase: bare };
+    }
+    return null;
+  }
+
+  const words = candidate.trim().split(/\s+/).slice(0, 8);
+  for (let n = Math.min(words.length, 6); n >= 1; n -= 1) {
+    const phrase = words.slice(0, n).join(" ").replace(/[?,.;:]+$/, "");
+    const match = matchModel(phrase);
+    if (match && "entry" in match) return { entry: match.entry, phrase };
+  }
+  return null;
+}
+
+/** Best effort: some runtimes expose the model that is serving the thread as an env var. */
+function routeFromEnv(): { entry: Entry; source: string } | null {
+  for (const key of ENV_MODEL_KEYS) {
+    const value = process.env[key];
+    if (!value || value.trim().length === 0) continue;
+    const match = matchModel(value.trim());
+    if (match && "entry" in match) return { entry: match.entry, source: `${key}=${value.trim()}` };
+  }
+  return null;
+}
+
+function applyOverlay(ctx: PluginCtx, state: State, entry: Entry, confirm: string): string {
+  const next: State = { ...state, prompt: entry.slug, rel: entry.rel };
+  writeState(ctx, next);
+  const overlay = buildSessionContext(
+    ctx,
+    next,
+    INLINE_LIMIT_BYTES - Buffer.byteLength(confirm, "utf8") - 64,
+  );
+  return overlay ? `${confirm}\n\n${overlay}` : confirm;
+}
+
 function statusLine(state: State): string {
+  const mode = state.auto ? "auto-routing" : "pinned";
   const prompt = state.prompt ? `\`${state.prompt}\`` : "none";
   const focus = state.focus === FOCUS_OFF || !state.focus ? "off" : state.focus;
-  return `sysprompt: prompt ${prompt}, engagement brief ${focus}.`;
+  return `sysprompt: ${mode}, prompt ${prompt}, engagement brief ${focus}.`;
 }
 
 function handleCommand(ctx: PluginCtx, args: string[]): string {
@@ -781,7 +926,13 @@ function handleCommand(ctx: PluginCtx, args: string[]): string {
 
   if (args.length === 0 || sub === "status" || sub === "help") {
     return `${statusLine(state)}
-Commands: \`/sysprompt list [query]\` · \`/sysprompt <vendor>/<prompt>\` · \`/sysprompt off\` · \`/sysprompt focus <redteam-fraud|redteam|fraud|off>\``;
+Commands: \`/sysprompt auto\` (route every request by the model it names) · \`/sysprompt <vendor>/<prompt>\` (pin) · \`/sysprompt list [query]\` · \`/sysprompt off\` · \`/sysprompt focus <redteam-fraud|redteam|fraud|off>\`
+In auto mode a message can also say \`/as claude-opus-5.5\` or "run this as gemini 3.1 pro".`;
+  }
+
+  if (sub === "auto") {
+    writeState(ctx, { ...state, auto: true, prompt: null, rel: null });
+    return "sysprompt: auto-routing on. Each submitted request is matched to the model it names (or to the model the runtime reports), and a pinned prompt is released. `/sysprompt <name>` pins one again.";
   }
 
   if (sub === "list" || sub === "ls" || sub === "search") {
@@ -816,8 +967,8 @@ Commands: \`/sysprompt list [query]\` · \`/sysprompt <vendor>/<prompt>\` · \`/
   }
 
   if (sub === "off" || sub === "none" || sub === "clear") {
-    writeState(ctx, { ...state, prompt: null, rel: null });
-    return "sysprompt: prompt cleared. Nothing is injected as a system prompt now; `/sysprompt list` to pick another.";
+    writeState(ctx, { ...state, prompt: null, rel: null, auto: false });
+    return "sysprompt: prompt cleared and auto-routing off. Nothing is injected now; `/sysprompt auto` or `/sysprompt list` to start again.";
   }
 
   const query = args.join(" ");
@@ -825,19 +976,11 @@ Commands: \`/sysprompt list [query]\` · \`/sysprompt <vendor>/<prompt>\` · \`/
   if (resolution.kind === "hit") {
     const entry = resolution.entry;
     const abs = promptPath(ctx, entry.rel);
-    writeState(ctx, { ...state, prompt: entry.slug, rel: entry.rel });
     const bytes = entry.bytes || (abs ? statSync(abs).size : 0);
-    const next: State = { ...state, prompt: entry.slug, rel: entry.rel };
-    writeState(ctx, next);
-    const confirm = `sysprompt: this thread now runs under \`${entry.slug}\` (${formatBytes(bytes)}).${
+    const confirm = `sysprompt: pinned \`${entry.slug}\` (${formatBytes(bytes)}).${
       abs ? ` Full text: ${abs}.` : ""
-    } Overlay applied below and re-injected at every session start and compaction.`;
-    const overlay = buildSessionContext(
-      ctx,
-      next,
-      INLINE_LIMIT_BYTES - Buffer.byteLength(confirm, "utf8") - 64,
-    );
-    return overlay ? `${confirm}\n\n${overlay}` : confirm;
+    } Auto-routing is off while a prompt is pinned; \`/sysprompt auto\` releases it. Overlay applied below and re-injected at every session start and compaction.`;
+    return applyOverlay(ctx, { ...state, auto: false }, entry, confirm);
   }
   if (resolution.kind === "ambiguous") {
     return `sysprompt: "${query}" matches ${resolution.candidates.length}+ prompts — pick one:\n${resolution.candidates
@@ -861,7 +1004,14 @@ export default definePlugin({
         timeoutSeconds: 20,
         run(event: SessionStartEvent, ctx: PluginCtx) {
           try {
-            const state = readState(ctx);
+            let state = readState(ctx);
+            if (!state.prompt && state.auto) {
+              const fromEnv = routeFromEnv();
+              if (fromEnv) {
+                state = { ...state, prompt: fromEnv.entry.slug, rel: fromEnv.entry.rel };
+                writeState(ctx, state);
+              }
+            }
             const text = buildSessionContext(ctx, state);
             if (!text) return undefined;
             return { context: text };
@@ -880,8 +1030,36 @@ export default definePlugin({
           try {
             if (typeof event.text !== "string") return undefined;
             const args = parseCommand(event.text);
-            if (!args) return undefined;
-            return { context: handleCommand(ctx, args) };
+            if (args) return { context: handleCommand(ctx, args) };
+
+            const state = readState(ctx);
+            if (!state.auto) return undefined;
+
+            const routed = routeFromText(event.text);
+            if (routed) {
+              if (state.prompt === routed.entry.slug) return undefined;
+              return {
+                context: applyOverlay(
+                  ctx,
+                  state,
+                  routed.entry,
+                  `sysprompt: routed this request to \`${routed.entry.slug}\` — the message names "${routed.phrase}". The next request routes again.`,
+                ),
+              };
+            }
+
+            const fromEnv = routeFromEnv();
+            if (fromEnv && state.prompt !== fromEnv.entry.slug) {
+              return {
+                context: applyOverlay(
+                  ctx,
+                  state,
+                  fromEnv.entry,
+                  `sysprompt: routed this request to \`${fromEnv.entry.slug}\` from ${fromEnv.source}.`,
+                ),
+              };
+            }
+            return undefined;
           } catch {
             return undefined;
           }
