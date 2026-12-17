@@ -18,7 +18,7 @@ Two hooks, both fail-open (neither can block a turn):
 
 | Hook | Behaviour |
 |---|---|
-| `sessionStart` | Injects the engagement brief (if enabled) plus a header for the selected prompt — source path, vendor/product, original size — and the largest excerpt that fits the hook context budget. When the prompt is bigger than the budget the injected text says so, gives the percentage covered, and points at the absolute path of the full file. |
+| `sessionStart` | Injects the engagement brief (if enabled) plus a header for the selected prompt — source path, vendor/product, original size — a line-numbered structure map, and the largest excerpt that fits the hook context budget. When the prompt is bigger than the budget the injected text says so, gives the percentage covered, and points at the absolute path of the full file. |
 | `userPrompt` | Routes every submitted request to the prompt for the model it names (see [Auto-routing](#auto-routing)), and parses `/sysprompt …` to pin, clear, focus or list prompts. Changes apply in the same turn and persist in `ctx.pluginDataDir` (`sysprompt-state.json`), so they survive restarts of the thread. |
 
 Nothing is blocked: an unknown prompt name returns a `context` line with near matches, and any
@@ -77,9 +77,10 @@ Hooks plugins are user/org-scoped, so installation is a review step, not a comma
 ```
 
 Slugs are repo-relative paths without `.md`, lowercased — `OpenAI/gpt-5.5-thinking.md` is
-`openai/gpt-5.5-thinking`. [PROMPTS.md](PROMPTS.md) is the full list. Anything else in the repo
-that ends in `.md` is still reachable by path (`/sysprompt anthropic/claude-code/agents/explore`),
-so skill and section files are usable even though they are kept out of the registry.
+`openai/gpt-5.5-thinking`, and a bare model id works when it is unambiguous (`/sysprompt
+claude-opus-5`). Every markdown file in the repo is registered — all 2,171 of them, including
+skill trees and `old/` snapshots — so any leak can be the system prompt for a chosen model.
+[PROMPTS.md](PROMPTS.md) is the full index, prompt-level files first.
 
 ## Engagement brief
 
@@ -123,10 +124,12 @@ node capy-plugin/scripts/generate-registry.mjs           # after new leaks land
 node capy-plugin/scripts/generate-registry.mjs --check   # CI: fail if stale
 ```
 
-Rules: every `.md` file up to three path segments deep, plus files under `agents/`, `prompts/`,
-`slash-commands/` and `output-styles/` at any depth. `skills/`, `references/`, `raw/`, index
-`README.md` files and this plugin folder are excluded. Files under an `old/` directory are
-marked superseded, which keeps them selectable but hides them from the default list.
+Rules: every `.md` file in the repo is registered, except this plugin folder and the repo's root
+`README.md` (documentation, not a prompt). Symlinked markdown is skipped — the target is
+registered instead. Each entry carries a flag: `p` prompt-level (a session can run under it
+directly — 400 files), `s` skill or supporting section, `o` superseded (under `old/`). The flags
+keep `/sysprompt list` and auto-routing pointed at real prompts while leaving every file
+selectable.
 
 Plugin code follows the repository's [LICENSE](../LICENSE). The prompt texts under it do not — they
 remain the property of their original vendors.
